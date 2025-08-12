@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+
+{% block title %}Emails - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <h1 class="text-3xl font-bold text-gray-800 flex items-center">
+        <i class="fas fa-inbox mr-3 text-blue-600"></i>Email Management
+    </h1>
+    <button class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors duration-200"
+            onclick="summarizeEmails()">
+        <i class="fas fa-list-ul mr-2"></i>Summarize All
+    </button>
+</div>
+
+<div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+        <h5 class="text-xl font-bold text-gray-700 flex items-center">
+            <i class="fas fa-envelope mr-2 text-blue-500"></i>Unread Emails ({{ emails|length }})
+        </h5>
+    </div>
+    <div class="p-6">
+        {% if emails %}
+            {% for email in emails %}
+                <div class="email-item bg-gray-100 p-4 mb-4 rounded-lg shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center">
+                    <div class="mb-4 md:mb-0 w-full md:w-8/12">
+                        <h6 class="text-lg font-semibold text-gray-900 mb-1">{{ email.subject }}</h6>
+                        <div class="text-sm text-gray-600 flex flex-wrap items-center mb-2">
+                            <span class="mr-3 flex items-center"><i class="fas fa-user mr-2"></i>{{ email.from }}</span>
+                            <span class="flex items-center"><i class="fas fa-clock mr-2"></i>{{ email.date[:16] }}</span>
+                        </div>
+                        <p class="text-sm text-gray-700 mb-0">{{ email.snippet }}</p>
+                    </div>
+                    <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 w-full md:w-auto">
+                        <button class="btn-primary-outline text-center" onclick="viewEmail('{{ email.id }}')">
+                            <i class="fas fa-eye mr-1"></i>View
+                        </button>
+                        <button class="btn-success-outline text-center" onclick="draftResponse('{{ email.id }}')">
+                            <i class="fas fa-reply mr-1"></i>Reply
+                        </button>
+                        
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-12">
+                <i class="fas fa-check-circle text-green-500 mb-4" style="font-size: 4rem;"></i>
+                <h4 class="text-2xl font-bold text-gray-800">No unread emails</h4>
+                <p class="text-gray-500">Your inbox is clean!</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div id="emailDetailsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl mx-4 my-8 p-6">
+        <div class="flex justify-between items-center pb-3 border-b border-gray-200">
+            <h5 class="text-2xl font-bold">Email Details</h5>
+            <button class="text-gray-400 hover:text-gray-600 transition-colors" onclick="toggleModal('emailDetailsModal', false)">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="pt-4" id="emailDetailsContent">
+            <div class="text-center py-8">
+                <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin inline-block" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="draftResponseModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 my-8 max-h-[90vh] flex flex-col">
+        <div class="flex justify-between items-center p-6 pb-3 border-b border-gray-200 flex-shrink-0">
+            <h5 class="text-2xl font-bold">Draft Response</h5>
+            <button class="text-gray-400 hover:text-gray-600 transition-colors" onclick="toggleModal('draftResponseModal', false)">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 pt-4">
+            <form id="draftResponseForm">
+                <input type="hidden" id="responseEmailId" name="email_id">
+                
+                <div class="mb-4">
+                    <label for="responseType" class="block text-sm font-medium text-gray-700 mb-1">Response Type</label>
+                    <select class="form-select w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent" id="responseType" name="response_type" onchange="toggleCustomInstruction()">
+                        <option value="smart">Smart Response (AI Analyzes & Responds)</option>
+                        <option value="acknowledge">Acknowledge</option>
+                        <option value="accept">Accept</option>
+                        <option value="decline">Decline</option>
+                        <option value="question">Ask Questions</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                    <div class="text-xs text-gray-500 mt-2">
+                        <strong>Smart Response:</strong> AI will read and analyze the email content, then generate the most appropriate response based on the context (greetings, meeting requests, questions, etc.)
+                    </div>
+                </div>
+                
+                <div class="mb-4" id="customInstructionGroup" style="display: none;">
+                    <label for="customInstruction" class="block text-sm font-medium text-gray-700 mb-1">Custom Instruction</label>
+                    <textarea class="form-textarea w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                              id="customInstruction" name="custom_instruction" rows="3"
+                              placeholder="Provide specific instructions for the response..."></textarea>
+                </div>
+                
+                <div id="draftedResponse" class="hidden">
+                    <h6 class="text-lg font-bold mb-2">Drafted Response:</h6>
+                    <div class="border p-4 bg-gray-100 rounded-lg max-h-64 overflow-y-auto relative">
+                        <div id="responseContent" class="text-sm text-gray-700"></div>
+                        <!-- Scroll indicator for long content -->
+                        <div class="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-gray-100 to-transparent pointer-events-none opacity-0" id="scrollIndicator"></div>
+                    </div>
+                    <div class="text-xs text-gray-500 mt-1 text-center">
+                        <span id="scrollHint" style="display: none;">
+                            <i class="fas fa-arrow-down"></i> Scroll down to see send button
+                        </span>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="flex justify-end pt-4 space-x-2 border-t border-gray-200 p-6 flex-shrink-0">
+            <button type="button" class="btn-secondary-outline" onclick="toggleModal('draftResponseModal', false)">Cancel</button>
+            <button type="button" class="btn-primary" onclick="generateResponse()">Generate Response</button>
+            <button type="button" class="btn-success inline-flex items-center justify-center" id="sendResponseBtn" onclick="sendResponse()" style="display: none;">
+                <i class="fas fa-paper-plane mr-2"></i>Send Response
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="emailSummaryModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl mx-4 my-8 max-h-[90vh] flex flex-col">
+        <div class="flex justify-between items-center p-6 pb-3 border-b border-gray-200 flex-shrink-0">
+            <h5 class="text-2xl font-bold">Email Summary</h5>
+            <button class="text-gray-400 hover:text-gray-600 transition-colors" onclick="toggleModal('emailSummaryModal', false)">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 pt-4" id="emailSummaryContent">
+            <div class="text-center py-8">
+                <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin inline-block" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+                <p class="mt-2 text-gray-500">Generating summary...</p>
+            </div>
+        </div>
+        <div class="border-t border-gray-200 p-6 flex-shrink-0 text-center">
+            <button type="button" class="btn-secondary-outline" onclick="toggleModal('emailSummaryModal', false)">
+                <i class="fas fa-times mr-2"></i>Close
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentDraftedResponse = null;
+
+    function toggleModal(modalId, show) {
+        const modal = document.getElementById(modalId);
+        if (show) {
+            modal.classList.remove('hidden');
+        } else {
+            modal.classList.add('hidden');
+        }
+    }
+    
+    async function viewEmail(emailId) {
+        toggleModal('emailDetailsModal', true);
+        const contentDiv = document.getElementById('emailDetailsContent');
+        contentDiv.innerHTML = `
+            <div class="text-center py-8">
+                <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin inline-block" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+            </div>
+        `;
+        
+        try {
+            const response = await fetch(`/api/emails/${emailId}`);
+            const email = await response.json();
+            
+            contentDiv.innerHTML = `
+                <div class="mb-4 p-4 bg-gray-50 rounded-lg text-sm text-gray-700">
+                    <strong>From:</strong> ${email.from}<br>
+                    <strong>To:</strong> ${email.to}<br>
+                    <strong>Subject:</strong> ${email.subject}<br>
+                    <strong>Date:</strong> ${email.date}
+                </div>
+                <div class="email-body border-t border-gray-200 pt-4">
+                    <p class="whitespace-pre-wrap font-sans text-gray-800">${email.body}</p>
+                </div>
+            `;
+        } catch (error) {
+            contentDiv.innerHTML = `
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+                    <strong class="font-bold">Error!</strong>
+                    <span class="block sm:inline">Failed to load email details.</span>
+                </div>
+            `;
+        }
+    }
+    
+    function draftResponse(emailId) {
+        document.getElementById('responseEmailId').value = emailId;
+        document.getElementById('draftedResponse').classList.add('hidden');
+        // Hide the send button initially until response is generated
+        const sendBtn = document.getElementById('sendResponseBtn');
+        sendBtn.style.display = 'none';
+        sendBtn.classList.add('hidden');
+        
+        document.getElementById('draftResponseForm').reset();
+        
+        toggleModal('draftResponseModal', true);
+    }
+    
+    function toggleCustomInstruction() {
+        const responseType = document.getElementById('responseType').value;
+        const customGroup = document.getElementById('customInstructionGroup');
+        
+        if (responseType === 'custom') {
+            customGroup.style.display = 'block';
+        } else {
+            customGroup.style.display = 'none';
+        }
+    }
+    
+    async function generateResponse() {
+        const generateBtn = event.target;
+        const originalText = generateBtn.innerHTML;
+        generateBtn.disabled = true;
+        generateBtn.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>Generating...';
+
+        const formData = new FormData(document.getElementById('draftResponseForm'));
+        
+        try {
+            const response = await fetch(`/emails/${formData.get('email_id')}/draft-response`, {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                currentDraftedResponse = data;
+                
+                document.getElementById('responseContent').innerHTML = `
+                    <div class="text-sm text-gray-700 mb-2">
+                        <strong>To:</strong> ${data.to}<br>
+                        <strong>Subject:</strong> ${data.subject}
+                    </div>
+                    <div class="p-4 bg-white rounded-md border text-gray-800">${data.body.replace(/\n/g, '<br>')}</div>
+                `;
+                
+                // Show the drafted response container
+                document.getElementById('draftedResponse').classList.remove('hidden');
+                
+                // Check if content is long and show scroll hint
+                setTimeout(() => {
+                    const responseDiv = document.getElementById('responseContent').parentElement;
+                    const scrollIndicator = document.getElementById('scrollIndicator');
+                    const scrollHint = document.getElementById('scrollHint');
+                    
+                    if (responseDiv.scrollHeight > responseDiv.clientHeight) {
+                        scrollIndicator.style.opacity = '1';
+                        scrollHint.style.display = 'inline';
+                        
+                        // Hide hint after 3 seconds
+                        setTimeout(() => {
+                            scrollHint.style.display = 'none';
+                        }, 3000);
+                    }
+                }, 100);
+                
+                // Force display of send button - use multiple approaches for redundancy
+                const sendBtn = document.getElementById('sendResponseBtn');
+                sendBtn.classList.remove('hidden');
+                sendBtn.style.display = 'inline-flex';
+                sendBtn.classList.add('items-center', 'justify-center');
+                // Override any other CSS that might be hiding it
+                sendBtn.style.visibility = 'visible';
+                sendBtn.style.opacity = '1';
+                sendBtn.disabled = false;  // Make sure it's enabled
+                
+                console.log("Response generated, send button should be visible now");
+                console.log("Send button display:", sendBtn.style.display);
+                console.log("Send button visibility:", sendBtn.style.visibility);
+                
+                // Show a success message
+                showAlert('Response generated successfully! You can now send it.', 'success');
+                
+                // Scroll the modal content to make sure the send button is visible
+                setTimeout(() => {
+                    const modal = document.getElementById('draftResponseModal');
+                    const scrollableArea = modal.querySelector('.overflow-y-auto');
+                    if (scrollableArea) {
+                        scrollableArea.scrollTop = scrollableArea.scrollHeight;
+                    }
+                    
+                    // Also scroll the button into view if needed
+                    sendBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+            } else {
+                showAlert(data.detail || 'Failed to generate response', 'danger');
+            }
+        } catch (error) {
+            showAlert('Failed to generate response. Please try again.', 'danger');
+        } finally {
+            generateBtn.disabled = false;
+            generateBtn.innerHTML = originalText;
+        }
+    }
+    
+    async function sendResponse() {
+        if (!currentDraftedResponse) {
+            showAlert('No response to send', 'warning');
+            return;
+        }
+        
+        const sendBtn = event.target;
+        sendBtn.disabled = true;
+        sendBtn.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>Sending...';
+
+        try {
+            const response = await fetch('/api/emails/send', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    to: currentDraftedResponse.to,
+                    subject: currentDraftedResponse.subject,
+                    body: currentDraftedResponse.body,
+                    thread_id: currentDraftedResponse.thread_id
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                showAlert('Response sent successfully!', 'success');
+                toggleModal('draftResponseModal', false);
+                
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showAlert(data.detail || 'Failed to send response', 'danger');
+            }
+        } catch (error) {
+            showAlert('Failed to send response. Please try again.', 'danger');
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Send Response';
+        }
+    }
+    
+    async function summarizeEmails() {
+        toggleModal('emailSummaryModal', true);
+        const contentDiv = document.getElementById('emailSummaryContent');
+        contentDiv.innerHTML = `
+            <div class="text-center py-8">
+                <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin inline-block" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+                <p class="mt-2 text-gray-500">Generating summary...</p>
+            </div>
+        `;
+        
+        try {
+            const response = await fetch('/emails/summarize', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                contentDiv.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <h6 class="text-lg font-semibold text-gray-800">Email Summary</h6>
+                            <span class="text-sm text-gray-500">Generated ${new Date().toLocaleTimeString()}</span>
+                        </div>
+                        <div class="relative">
+                            <div class="p-6 bg-gray-50 rounded-lg border text-gray-800 leading-relaxed max-h-96 overflow-y-auto" id="summaryTextContainer">
+                                <div class="whitespace-pre-wrap font-sans text-sm">${data.summary}</div>
+                            </div>
+                            <!-- Scroll indicator for long content -->
+                            <div class="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-gray-50 to-transparent pointer-events-none opacity-0" id="summaryScrollIndicator"></div>
+                        </div>
+                        <div class="text-xs text-gray-500 text-center mt-4">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Summary generated based on your unread emails
+                        </div>
+                    </div>
+                `;
+                
+                // Check if content needs scroll indicator
+                setTimeout(() => {
+                    const container = document.getElementById('summaryTextContainer');
+                    const indicator = document.getElementById('summaryScrollIndicator');
+                    
+                    if (container && indicator && container.scrollHeight > container.clientHeight) {
+                        indicator.style.opacity = '1';
+                        
+                        // Hide indicator when scrolled to bottom
+                        container.addEventListener('scroll', () => {
+                            const isAtBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 5;
+                            indicator.style.opacity = isAtBottom ? '0' : '1';
+                        });
+                    }
+                }, 100);
+                
+                // Show success message
+                showAlert('Email summary generated successfully!', 'success');
+            } else {
+                showAlert(data.detail || 'Failed to generate summary', 'danger');
+                contentDiv.innerHTML = `
+                    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+                        <strong class="font-bold">Error!</strong>
+                        <span class="block sm:inline">Failed to generate summary. Please try again.</span>
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Error generating email summary:', error);
+            contentDiv.innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-red-100 border border-red-400 text-red-700 px-6 py-4 rounded-lg relative" role="alert">
+                        <div class="flex items-center">
+                            <i class="fas fa-exclamation-triangle mr-3 text-red-500"></i>
+                            <div>
+                                <strong class="font-bold">Error Generating Summary</strong>
+                                <p class="mt-1">Failed to generate email summary. Please try again.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <button onclick="summarizeEmails()" class="btn-primary">
+                            <i class="fas fa-sync mr-2"></i>Try Again
+                        </button>
+                    </div>
+                </div>
+            `;
+            showAlert('Failed to generate summary. Please try again.', 'danger');
+        }
+    }
+
+    // Function to show alert messages
+    function showAlert(message, type = 'info') {
+        // Create alert element
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm ${
+            type === 'success' ? 'bg-green-100 border border-green-400 text-green-700' :
+            type === 'danger' ? 'bg-red-100 border border-red-400 text-red-700' :
+            type === 'warning' ? 'bg-yellow-100 border border-yellow-400 text-yellow-700' :
+            'bg-blue-100 border border-blue-400 text-blue-700'
+        }`;
+        
+        alertDiv.innerHTML = `
+            <div class="flex items-center justify-between">
+                <span>${message}</span>
+                <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-current hover:text-gray-600">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                    </svg>
+                </button>
+            </div>
+        `;
+        
+        document.body.appendChild(alertDiv);
+        
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            if (alertDiv.parentElement) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    // Modal behavior for Tailwind
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' || e.key === 'Esc') {
+            document.getElementById('emailDetailsModal').classList.add('hidden');
+            document.getElementById('draftResponseModal').classList.add('hidden');
+            document.getElementById('emailSummaryModal').classList.add('hidden');
+        }
+    });
+</script>
+{% endblock %}

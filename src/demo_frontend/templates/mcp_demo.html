@@ -1,0 +1,632 @@
+{% extends "base.html" %}
+
+{% block title %}MCP Demo - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <h1 class="text-3xl font-bold flex items-center text-gray-800">
+        <i class="fas fa-robot mr-2 text-blue-600"></i>MCP Integration Demo
+    </h1>
+    <div class="text-gray-500 text-sm flex items-center">
+        <i class="fas fa-info-circle mr-2"></i>Model Context Protocol
+    </div>
+</div>
+
+{% if not authenticated %}
+<div class="flex justify-center">
+    <div class="w-full max-w-xl">
+        <div class="bg-white rounded-lg shadow-md p-8 text-center">
+            <i class="fas fa-lock text-yellow-500 mb-4" style="font-size: 3rem;"></i>
+            <h4 class="text-xl font-semibold mb-2">Authentication Required</h4>
+            <p class="text-gray-600 mb-4">Please authenticate with Google to use the MCP demo features.</p>
+            <a href="/auth/login" class="bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors">
+                <i class="fab fa-google mr-2"></i>Login with Google
+            </a>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+    <div class="feature-card bg-white rounded-lg shadow-md p-6 flex flex-col h-full">
+        <div class="text-center mb-4">
+            <i class="fas fa-calendar-plus text-green-500" style="font-size: 2.5rem;"></i>
+        </div>
+        <h5 class="text-xl font-semibold mb-2">Schedule Meeting Tool</h5>
+        <p class="text-gray-600 flex-grow mb-4">Test the MCP schedule_meeting tool with natural language requests.</p>
+        <button class="bg-green-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-600 transition-colors w-full" onclick="testScheduleMeeting()">
+            <i class="fas fa-play mr-2"></i>Test Tool
+        </button>
+    </div>
+    
+    <div class="feature-card bg-white rounded-lg shadow-md p-6 flex flex-col h-full">
+        <div class="text-center mb-4">
+            <i class="fas fa-list-ul text-blue-600" style="font-size: 2.5rem;"></i>
+        </div>
+        <h5 class="text-xl font-semibold mb-2">Email Summary Tool</h5>
+        <p class="text-gray-600 flex-grow mb-4">Test the MCP summarize_unread_emails tool to get intelligent email summaries.</p>
+        <button class="bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors w-full" onclick="testEmailSummary()">
+            <i class="fas fa-play mr-2"></i>Test Tool
+        </button>
+    </div>
+    
+    <div class="feature-card bg-white rounded-lg shadow-md p-6 flex flex-col h-full">
+        <div class="text-center mb-4">
+            <i class="fas fa-reply text-yellow-500" style="font-size: 2.5rem;"></i>
+        </div>
+        <h5 class="text-xl font-semibold mb-2">Draft Response Tool</h5>
+        <p class="text-gray-600 flex-grow mb-4">Test the MCP draft_email_response tool with different response types.</p>
+        <button class="bg-yellow-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-yellow-600 transition-colors w-full" onclick="testDraftResponse()">
+            <i class="fas fa-play mr-2"></i>Test Tool
+        </button>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <div class="feature-card bg-white rounded-lg shadow-md p-6 flex flex-col h-full">
+        <div class="text-center mb-4">
+            <div class="flex justify-center items-center">
+                <i class="fas fa-keyboard text-green-500" style="font-size: 2.5rem;"></i>
+                <i class="fas fa-plus mx-2 text-gray-400" style="font-size: 1.5rem;"></i>
+                <i class="fas fa-microphone text-green-500" style="font-size: 2.5rem;"></i>
+            </div>
+        </div>
+        <h4 class="text-xl font-bold text-gray-800 mb-2 text-center">Hybrid Voice Scheduling</h4>
+        <p class="text-gray-600 flex-grow mb-4">Test the MCP hybrid_voice_schedule_meeting tool - type emails, then speak meeting details!</p>
+        <button class="bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition-colors w-full" onclick="testHybridMeetingMCP()">
+            <i class="fas fa-calendar-plus mr-2"></i>Test Hybrid MCP Tool
+        </button>
+    </div>
+</div>
+
+<div class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <div class="flex items-center border-b pb-4 mb-4">
+        <h5 class="text-lg font-semibold flex items-center">
+            <i class="fas fa-terminal mr-2 text-gray-500"></i>MCP Tool Output
+        </h5>
+    </div>
+    <div id="mcpOutput" class="border border-gray-200 p-4 bg-gray-50 rounded-lg min-h-[200px] font-mono text-sm">
+        <div class="text-gray-400 flex items-center">
+            <i class="fas fa-info-circle mr-2"></i>
+            Click on any tool above to see the MCP server response...
+        </div>
+    </div>
+</div>
+
+<div class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <div class="flex items-center border-b pb-4 mb-4">
+        <h5 class="text-lg font-semibold flex items-center">
+            <i class="fas fa-code mr-2 text-gray-500"></i>Available MCP Tools
+        </h5>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+            <h6 class="text-base font-semibold text-gray-700">Gmail Tools</h6>
+            <ul class="list-none divide-y divide-gray-200">
+                <li class="py-2">
+                    <strong class="text-blue-600">summarize_unread_emails</strong>
+                    <br><small class="text-gray-500">Get intelligent summary of unread emails</small>
+                </li>
+                <li class="py-2">
+                    <strong class="text-blue-600">draft_email_response</strong>
+                    <br><small class="text-gray-500">Generate responses to emails</small>
+                </li>
+                <li class="py-2">
+                    <strong class="text-blue-600">get_email_details</strong>
+                    <br><small class="text-gray-500">Retrieve detailed email information</small>
+                </li>
+                <li class="py-2">
+                    <strong class="text-blue-600">send_email</strong>
+                    <br><small class="text-gray-500">Send emails programmatically</small>
+                </li>
+            </ul>
+        </div>
+        <div>
+            <h6 class="text-base font-semibold text-gray-700">Calendar Tools</h6>
+            <ul class="list-none divide-y divide-gray-200">
+                <li class="py-2">
+                    <strong class="text-green-500">schedule_meeting</strong>
+                    <br><small class="text-gray-500">Schedule meetings with natural language</small>
+                </li>
+                <li class="py-2">
+                    <strong class="text-green-500">hybrid_voice_schedule_meeting</strong>
+                    <br><small class="text-gray-500">Schedule meetings using hybrid voice commands</small>
+                </li>
+                <li class="py-2">
+                    <strong class="text-green-500">list_upcoming_meetings</strong>
+                    <br><small class="text-gray-500">Get upcoming calendar events</small>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="bg-white rounded-lg shadow-md p-6">
+    <div class="flex items-center border-b pb-4 mb-4">
+        <h5 class="text-lg font-semibold flex items-center">
+            <i class="fas fa-question-circle mr-2 text-gray-500"></i>How to Use MCP Server
+        </h5>
+    </div>
+    <div class="bg-blue-50 text-blue-800 border border-blue-200 p-4 rounded-lg mb-4">
+        <h6 class="font-semibold text-lg">For AI Assistant Integration:</h6>
+        <ol class="list-decimal list-inside ml-4 mt-2 text-gray-700 space-y-1">
+            <li>Ensure the user is authenticated (run the demo frontend first)</li>
+            <li>Start the MCP server: <code class="bg-blue-200 text-blue-900 px-1 py-0.5 rounded">python src/mcp_server/main.py</code></li>
+            <li>Configure your AI assistant to use the MCP server</li>
+            <li>The AI can now use the available tools for Gmail and Calendar operations</li>
+        </ol>
+    </div>
+    
+    <div class="bg-yellow-50 text-yellow-800 border border-yellow-200 p-4 rounded-lg">
+        <h6 class="font-semibold text-lg">Server Configuration:</h6>
+        <ul class="list-disc list-inside ml-4 mt-2 text-gray-700 space-y-1">
+            <li><strong>Host:</strong> localhost</li>
+            <li><strong>Port:</strong> 8080</li>
+            <li><strong>Protocol:</strong> stdio (Standard Input/Output)</li>
+            <li><strong>Transport:</strong> JSON-RPC</li>
+        </ul>
+    </div>
+</div>
+
+
+<div id="testModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+        <div class="p-6 border-b flex justify-between items-center">
+            <h5 class="text-xl font-semibold" id="testModalTitle">Test MCP Tool</h5>
+            <button type="button" class="text-gray-400 hover:text-gray-600 transition-colors" onclick="hideModal()">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        <div class="p-6" id="testModalContent"></div>
+        <div class="p-6 border-t flex justify-end space-x-2">
+            <button type="button" class="bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors" onclick="hideModal()">Close</button>
+            <button type="button" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors" id="executeTestBtn" onclick="executeTest()">Execute</button>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentTest = null;
+    const modal = document.getElementById('testModal');
+    const modalTitle = document.getElementById('testModalTitle');
+    const modalContent = document.getElementById('testModalContent');
+    const executeBtn = document.getElementById('executeTestBtn');
+
+    function showModal() {
+        modal.classList.remove('hidden');
+    }
+
+    function hideModal() {
+        modal.classList.add('hidden');
+    }
+
+    function resetModal() {
+        currentTest = null;
+        modalTitle.textContent = 'Test MCP Tool';
+        modalContent.innerHTML = '';
+        executeBtn.classList.remove('hidden');
+        executeBtn.disabled = false;
+        executeBtn.textContent = 'Execute';
+    }
+
+    function testScheduleMeeting() {
+        resetModal();
+        currentTest = 'schedule_meeting';
+        modalTitle.textContent = 'Test Schedule Meeting Tool';
+        modalContent.innerHTML = `
+            <div class="mb-4">
+                <label for="meetingRequest" class="block text-sm font-medium text-gray-700">Meeting Request</label>
+                <textarea class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" id="meetingRequest" rows="3"
+                          placeholder="Schedule meeting with test@example.com at 2pm tomorrow about project review"></textarea>
+            </div>
+            <div class="bg-blue-50 text-blue-800 border border-blue-200 px-4 py-3 rounded-lg">
+                <strong class="font-semibold">This will simulate:</strong> MCP tool call with natural language parsing
+            </div>
+        `;
+        showModal();
+    }
+    
+    function testEmailSummary() {
+        resetModal();
+        currentTest = 'email_summary';
+        modalTitle.textContent = 'Test Email Summary Tool';
+        modalContent.innerHTML = `
+            <div class="mb-4">
+                <label for="maxEmails" class="block text-sm font-medium text-gray-700">Maximum Emails to Summarize</label>
+                <input type="number" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" id="maxEmails" value="20" min="1" max="50">
+            </div>
+            <div class="bg-blue-50 text-blue-800 border border-blue-200 px-4 py-3 rounded-lg">
+                <strong class="font-semibold">This will simulate:</strong> MCP tool call to analyze and summarize unread emails
+            </div>
+        `;
+        showModal();
+    }
+    
+    function testDraftResponse() {
+        resetModal();
+        currentTest = 'draft_response';
+        modalTitle.textContent = 'Test Draft Response Tool';
+        modalContent.innerHTML = `
+            <div class="mb-4">
+                <label for="responseType" class="block text-sm font-medium text-gray-700">Response Type</label>
+                <select class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" id="responseType">
+                    <option value="acknowledge">Acknowledge</option>
+                    <option value="accept">Accept</option>
+                    <option value="decline">Decline</option>
+                    <option value="question">Ask Questions</option>
+                    <option value="custom">Custom</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label for="customInstruction" class="block text-sm font-medium text-gray-700">Custom Instruction (for custom type)</label>
+                <textarea class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" id="customInstruction" rows="2"
+                          placeholder="Optional: Provide custom instruction for response"></textarea>
+            </div>
+            <div class="bg-blue-50 text-blue-800 border border-blue-200 px-4 py-3 rounded-lg mb-4">
+                <strong class="font-semibold">This will simulate:</strong> MCP tool call to generate an appropriate email response
+            </div>
+            <div class="bg-yellow-50 text-yellow-800 border border-yellow-200 px-4 py-3 rounded-lg">
+                <strong class="font-semibold">Note:</strong> This will use the first unread email for testing
+            </div>
+        `;
+        showModal();
+    }
+    
+    // function testHybridMeeting() {
+    //     // As per the original logic, this redirects to a separate page
+    //     window.location.href = '/hybrid-meeting';
+    // }
+    
+    function testHybridMeetingMCP() {
+        resetModal();
+        currentTest = 'hybrid_voice_schedule_meeting';
+        modalTitle.textContent = 'Test Hybrid Voice Meeting Tool';
+        
+        // Create a custom form for hybrid meeting
+        modalContent.innerHTML = `
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Participant Emails (one per line):</label>
+                    <textarea id="hybridEmails" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
+                              rows="3" placeholder="participant1@example.com&#10;participant2@example.com"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Listen Duration (seconds):</label>
+                    <input type="number" id="hybridDuration" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
+                           value="10" min="5" max="30">
+                </div>
+                <div class="text-center">
+                    <button onclick="callHybridMCPTool()" class="bg-green-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-microphone mr-2"></i>Start Voice Recording & Schedule
+                    </button>
+                </div>
+                <div class="text-sm text-gray-600">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Enter participant emails above, then click the button to speak your meeting details (time, date, topic).
+                </div>
+            </div>
+        `;
+        
+        // Hide the default execute button since we have our own custom button
+        executeBtn.classList.add('hidden');
+        
+        showModal();
+    }
+    
+    async function callHybridMCPTool() {
+        const emails = document.getElementById('hybridEmails').value
+            .split('\n')
+            .map(email => email.trim())
+            .filter(email => email && email.includes('@'));
+            
+        const duration = parseInt(document.getElementById('hybridDuration').value) || 10;
+        
+        if (emails.length === 0) {
+            alert('Please enter at least one valid email address');
+            return;
+        }
+        
+        // Show loading state
+        const outputDiv = document.getElementById('mcpOutput');
+        outputDiv.innerHTML = `
+            <div class="text-blue-500 flex items-center">
+                <i class="fas fa-microphone fa-pulse mr-2"></i>Starting voice recording...
+            </div>
+            <div class="mt-2 bg-blue-50 p-3 rounded">
+                <div class="flex items-center">
+                    <div class="animate-pulse w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+                    <span class="text-sm font-medium">🎤 Recording for ${duration} seconds...</span>
+                </div>
+                <div class="mt-2 text-xs text-gray-600">Speak clearly: "tomorrow at 3pm about project meeting"</div>
+            </div>
+        `;
+        
+        try {
+            // Start voice recognition using Web Speech API
+            const voiceText = await startBrowserVoiceRecognition(duration);
+            
+            if (!voiceText) {
+                outputDiv.innerHTML = '<div class="text-red-600 flex items-center"><i class="fas fa-exclamation-triangle mr-2"></i>No speech detected. Please try again and speak clearly.</div>';
+                return;
+            }
+            
+            // Show that we got voice input and are processing
+            outputDiv.innerHTML = `
+                <div class="text-green-500 flex items-center">
+                    <i class="fas fa-check mr-2"></i>Voice captured: "${voiceText}"
+                </div>
+                <div class="text-blue-500 flex items-center mt-2">
+                    <i class="fas fa-spinner fa-spin mr-2"></i>Scheduling meeting...
+                </div>
+            `;
+            
+            // Now call MCP tool with the transcribed text
+            const args = {
+                voice_text: voiceText,
+                emails: emails
+            };
+            
+            console.log('Calling MCP with args:', args);
+            
+            const response = await fetch('/api/mcp/call-tool', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    tool_name: 'hybrid_voice_schedule_meeting',
+                    arguments: args
+                })
+            });
+            
+            const data = await response.json();
+            console.log('MCP response:', data);
+            
+            if (response.ok && data.success) {
+                outputDiv.innerHTML = `
+                    <div class="text-green-600 flex items-center">
+                        <i class="fas fa-calendar-check mr-2"></i>Meeting scheduled successfully!
+                    </div>
+                    <div class="mt-2 text-gray-700">
+                        <strong>Voice Input:</strong>
+                        <div class="bg-blue-50 p-2 rounded italic">"${voiceText}"</div>
+                    </div>
+                    <div class="mt-2 text-gray-700">
+                        <strong>Participants:</strong>
+                        <div class="bg-gray-100 p-2 rounded">${emails.join(', ')}</div>
+                    </div>
+                    <div class="mt-2 text-gray-700">
+                        <strong>Result:</strong>
+                        <div class="bg-green-50 p-2 rounded text-sm">${data.result || 'Meeting created successfully'}</div>
+                    </div>
+                `;
+            } else {
+                const errorMsg = data.error || data.detail || data.message || 'Unknown error occurred';
+                outputDiv.innerHTML = `
+                    <div class="text-red-600 flex items-center">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Error: ${errorMsg}
+                    </div>
+                    <div class="mt-2 text-gray-600">
+                        <strong>Voice Input:</strong> "${voiceText}"<br>
+                        <strong>Participants:</strong> ${emails.join(', ')}
+                    </div>
+                    <div class="mt-2 text-xs text-gray-500">
+                        <strong>Debug Info:</strong>
+                        <pre class="bg-gray-100 p-2 rounded text-xs">${JSON.stringify(data, null, 2)}</pre>
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Error in callHybridMCPTool:', error);
+            outputDiv.innerHTML = `
+                <div class="text-red-600 flex items-center">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>Error: ${error.message}
+                </div>
+            `;
+        }
+        
+        hideModal();
+    }
+    
+    // Browser-based voice recognition function with better visual feedback
+    function startBrowserVoiceRecognition(duration) {
+        return new Promise((resolve, reject) => {
+            // Check if speech recognition is supported
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                reject(new Error('Speech recognition not supported in this browser. Please use Chrome or Edge.'));
+                return;
+            }
+            
+            const recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            
+            let finalTranscript = '';
+            let recognitionTimeout;
+            
+            // Update UI when recording starts
+            recognition.onstart = () => {
+                console.log('Voice recognition started');
+                const outputDiv = document.getElementById('mcpOutput');
+                outputDiv.innerHTML = `
+                    <div class="text-red-500 flex items-center">
+                        <div class="animate-pulse w-4 h-4 bg-red-500 rounded-full mr-2"></div>
+                        <i class="fas fa-microphone mr-2"></i>🔴 RECORDING - Speak now!
+                    </div>
+                    <div class="mt-2 bg-red-50 p-3 rounded border-2 border-red-200">
+                        <div class="text-sm font-medium">Recording for ${duration} seconds...</div>
+                        <div class="text-xs text-gray-600 mt-1">Say something like: "tomorrow at 3pm about project review"</div>
+                        <div class="mt-2">
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-red-500 h-2 rounded-full animate-pulse" style="width: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Auto-stop after specified duration
+                recognitionTimeout = setTimeout(() => {
+                    recognition.stop();
+                }, duration * 1000);
+            };
+            
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript + ' ';
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+                
+                // Update UI with current transcript
+                const outputDiv = document.getElementById('mcpOutput');
+                const currentText = finalTranscript + interimTranscript;
+                if (currentText.trim()) {
+                    outputDiv.innerHTML = `
+                        <div class="text-red-500 flex items-center">
+                            <div class="animate-pulse w-4 h-4 bg-red-500 rounded-full mr-2"></div>
+                            <i class="fas fa-microphone mr-2"></i>🔴 RECORDING...
+                        </div>
+                        <div class="mt-2 bg-blue-50 p-3 rounded border-2 border-blue-200">
+                            <div class="text-sm font-medium">Heard so far:</div>
+                            <div class="text-gray-800 italic">"${currentText}"</div>
+                        </div>
+                    `;
+                }
+                
+                console.log('Interim:', interimTranscript);
+                console.log('Final so far:', finalTranscript);
+            };
+            
+            recognition.onend = () => {
+                console.log('Voice recognition ended');
+                clearTimeout(recognitionTimeout);
+                resolve(finalTranscript.trim());
+            };
+            
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                clearTimeout(recognitionTimeout);
+                
+                let errorMessage = 'Speech recognition error';
+                switch(event.error) {
+                    case 'no-speech':
+                        errorMessage = 'No speech detected. Please speak clearly.';
+                        break;
+                    case 'audio-capture':
+                        errorMessage = 'Microphone not accessible. Please check permissions.';
+                        break;
+                    case 'not-allowed':
+                        errorMessage = 'Microphone permission denied. Please allow microphone access.';
+                        break;
+                    default:
+                        errorMessage = `Speech recognition error: ${event.error}`;
+                }
+                
+                reject(new Error(errorMessage));
+            };
+            
+            // Start recognition
+            try {
+                recognition.start();
+            } catch (error) {
+                reject(new Error('Failed to start speech recognition: ' + error.message));
+            }
+        });
+    }
+    
+    async function executeTest() {
+        const outputDiv = document.getElementById('mcpOutput');
+        outputDiv.innerHTML = '<div class="text-blue-500 flex items-center"><i class="fas fa-spinner fa-spin mr-2"></i>Executing MCP tool...</div>';
+        
+        try {
+            let response;
+            
+            if (currentTest === 'schedule_meeting') {
+                const request = document.getElementById('meetingRequest').value;
+                response = await fetch('/calendar/schedule', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: new URLSearchParams({meeting_request: request})
+                });
+            } else if (currentTest === 'email_summary') {
+                response = await fetch('/emails/summarize', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+            } else if (currentTest === 'draft_response') {
+                const responseType = document.getElementById('responseType').value;
+                const customInstruction = document.getElementById('customInstruction').value;
+                
+                outputDiv.innerHTML = `
+                    <div class="text-green-600 flex items-center">
+                        <i class="fas fa-check mr-2"></i>MCP Tool: draft_email_response
+                    </div>
+                    <div class="mt-2 text-gray-700">
+                        <strong>Input:</strong>
+                        <pre class="bg-gray-100 p-2 rounded">${JSON.stringify({email_id: "mock_email_id", response_type: responseType, custom_instruction: customInstruction}, null, 2)}</pre>
+                    </div>
+                    <div class="mt-2 text-gray-700">
+                        <strong>Output:</strong>
+                        <pre class="bg-gray-100 p-2 rounded">{
+    "subject": "Re: Test Email Subject",
+    "body": "Generated response based on ${responseType} type...",
+    "to": "sender@example.com"
+}</pre>
+                    </div>
+                `;
+                
+                hideModal();
+                return;
+            }
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                outputDiv.innerHTML = `
+                    <div class="text-green-600 flex items-center">
+                        <i class="fas fa-check mr-2"></i>MCP Tool: ${currentTest}
+                    </div>
+                    <div class="mt-2 text-gray-700">
+                        <strong>Response:</strong>
+                        <pre class="bg-gray-100 p-2 rounded">${JSON.stringify(data, null, 2)}</pre>
+                    </div>
+                `;
+            } else {
+                outputDiv.innerHTML = `
+                    <div class="text-red-500 flex items-center">
+                        <i class="fas fa-times mr-2"></i>MCP Tool Error: ${currentTest}
+                    </div>
+                    <div class="mt-2 text-gray-700">
+                        <strong>Error:</strong>
+                        <pre class="bg-red-100 p-2 rounded">${JSON.stringify(data, null, 2)}</pre>
+                    </div>
+                `;
+            }
+            
+        } catch (error) {
+            outputDiv.innerHTML = `
+                <div class="text-red-500 flex items-center">
+                    <i class="fas fa-times mr-2"></i>MCP Tool Error: ${currentTest}
+                </div>
+                <div class="mt-2 text-gray-700">
+                    <strong>Error:</strong>
+                    <pre class="bg-red-100 p-2 rounded">${error.message}</pre>
+                </div>
+            `;
+        }
+        
+        hideModal();
+    }
+
+</script>
+{% endblock %}

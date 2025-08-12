@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <h1 class="text-3xl font-bold text-gray-800 flex items-center">
+        <i class="fas fa-calendar mr-3 text-blue-600"></i>Calendar Management
+    </h1>
+    <div class="flex space-x-2">
+        <button class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors duration-200"
+                onclick="document.getElementById('scheduleMeetingModal').classList.remove('hidden')">
+            <i class="fas fa-calendar-plus mr-2"></i>Schedule Meeting
+        </button>
+        <button class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors duration-200"
+                onclick="window.location.reload()">
+            <i class="fas fa-sync mr-2"></i>Refresh
+        </button>
+    </div>
+</div>
+
+<div id="statusMessage"></div>
+
+<div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+        <h5 class="text-xl font-bold text-gray-700 flex items-center">
+            <i class="fas fa-calendar-alt mr-2 text-blue-500"></i>Upcoming Meetings ({{ meetings|length }})
+        </h5>
+    </div>
+    <div class="p-6">
+        {% if meetings %}
+            {% for meeting in meetings %}
+                <div class="meeting-item bg-gray-100 p-4 mb-4 rounded-lg border-l-4 border-green-500 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center">
+                    <div class="mb-4 md:mb-0 w-full md:w-8/12">
+                        <h6 class="text-lg font-semibold text-gray-900 mb-1">{{ meeting.title }}</h6>
+                        <div class="text-sm text-gray-600 flex flex-wrap items-center mb-2">
+                            <span class="mr-3 flex items-center"><i class="fas fa-clock mr-2"></i>{{ meeting.start[:16] }}</span>
+                            {% if meeting.location %}
+                            <span class="mr-3 flex items-center"><i class="fas fa-map-marker-alt mr-2"></i>{{ meeting.location }}</span>
+                            {% endif %}
+                        </div>
+                        <p class="text-sm text-gray-700 mb-0">{{ meeting.description }}</p>
+                        {% if meeting.attendees %}
+                        <div class="mt-2 text-xs text-gray-500">
+                            <span class="flex items-center"><i class="fas fa-users mr-1"></i>With: 
+                            {% for attendee in meeting.attendees %}
+                                {{ attendee.email }}{% if not loop.last %}, {% endif %}
+                            {% endfor %}
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 w-full md:w-auto">
+                        {% if meeting.meetingLink %}
+                        <a href="{{ meeting.meetingLink }}" target="_blank" class="btn-primary-outline text-center">
+                            <i class="fas fa-video mr-1"></i>Join
+                        </a>
+                        {% endif %}
+                        <button class="btn-danger-outline text-center" onclick="cancelMeeting('{{ meeting.id }}')">
+                            <i class="fas fa-calendar-times mr-1"></i>Cancel
+                        </button>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-12">
+                <i class="fas fa-calendar-check text-green-500 mb-4" style="font-size: 4rem;"></i>
+                <h4 class="text-2xl font-bold text-gray-800">No upcoming meetings</h4>
+                <p class="text-gray-500">Your calendar is free!</p>
+                <button onclick="refreshCalendar()" class="mt-4 btn-secondary">
+                    <i class="fas fa-sync mr-2"></i>Refresh Calendar
+                </button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div id="scheduleMeetingModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 my-8 p-6">
+        <div class="flex justify-between items-center pb-3 border-b border-gray-200">
+            <h5 class="text-2xl font-bold">Schedule Meeting</h5>
+            <button class="text-gray-400 hover:text-gray-600 transition-colors" onclick="document.getElementById('scheduleMeetingModal').classList.add('hidden')">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="pt-4">
+            <form id="scheduleMeetingForm">
+                <div class="mb-4">
+                    <label for="meetingRequest" class="block text-sm font-medium text-gray-700 mb-1">Meeting Request</label>
+                    <textarea class="form-textarea w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                              id="meetingRequest" name="meeting_request" rows="4"
+                              placeholder="Use natural language to describe your meeting. For example:
+• Schedule meeting with john@example.com at 2pm tomorrow about project review
+• Meeting with team@company.com on Friday at 10am for 2 hours about budget planning
+• Call with client@domain.com next Monday at 3pm to discuss proposal"></textarea>
+                    <div class="text-xs text-gray-500 mt-2">
+                        <strong>Tips:</strong> Include participant emails, time, date, and topic. The AI will parse your request automatically.
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                        <h6 class="text-sm font-bold text-blue-700 flex items-center mb-2"><i class="fas fa-lightbulb mr-2"></i>Examples:</h6>
+                        <ul class="text-xs text-blue-600 list-disc list-inside space-y-1">
+                            <li>today, tomorrow, Monday, etc.</li>
+                            <li>2pm, 3:30pm, 14:00, etc.</li>
+                            <li>for 1 hour, 30 minutes, etc.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                        <h6 class="text-sm font-bold text-yellow-700 flex items-center mb-2"><i class="fas fa-exclamation-triangle mr-2"></i>Required:</h6>
+                        <ul class="text-xs text-yellow-600 list-disc list-inside space-y-1">
+                            <li>At least one participant email</li>
+                            <li>Meeting time (defaults to 2pm)</li>
+                            <li>Meeting date (defaults to today)</li>
+                        </ul>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="flex justify-end pt-4 space-x-2 border-t border-gray-200 mt-4">
+            <button type="button" class="btn-secondary-outline" onclick="document.getElementById('scheduleMeetingModal').classList.add('hidden')">Cancel</button>
+            <button type="button" class="btn-primary" onclick="scheduleMeeting()">
+                <i class="fas fa-calendar-plus mr-2"></i>Schedule Meeting
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="meetingDetailsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl mx-4 my-8 p-6">
+        <div class="flex justify-between items-center pb-3 border-b border-gray-200">
+            <h5 class="text-2xl font-bold">Meeting Details</h5>
+            <button class="text-gray-400 hover:text-gray-600 transition-colors" onclick="document.getElementById('meetingDetailsModal').classList.add('hidden')">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="pt-4" id="meetingDetailsContent">
+            <div class="text-center py-8">
+                <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin inline-block" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Force refresh when navigating back to the page
+    window.addEventListener('pageshow', function(event) {
+        if (event.persisted) {
+            window.location.reload();
+        }
+    });
+    
+    // Show alert message
+    function showAlert(message, type = 'info') {
+        const statusEl = document.getElementById('statusMessage');
+        if (!statusEl) return;
+        
+        // Map type to Tailwind classes
+        const typeClasses = {
+            'success': 'bg-green-100 text-green-800 border-green-400',
+            'danger': 'bg-red-100 text-red-800 border-red-400',
+            'warning': 'bg-yellow-100 text-yellow-800 border-yellow-400', 
+            'info': 'bg-blue-100 text-blue-800 border-blue-400'
+        };
+        
+        // Get classes for this alert type
+        const classes = typeClasses[type] || typeClasses.info;
+        
+        // Create alert HTML
+        statusEl.innerHTML = `
+            <div class="p-4 mb-4 text-sm rounded-lg border ${classes} relative" role="alert">
+                <span>${message}</span>
+                <button type="button" class="absolute top-1 right-1 text-gray-400 hover:text-gray-600" 
+                        onclick="this.parentElement.remove()">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        `;
+        
+        // Auto-dismiss after 10 seconds for success messages
+        if (type === 'success') {
+            setTimeout(() => {
+                const alertEl = statusEl.querySelector('[role="alert"]');
+                if (alertEl) alertEl.remove();
+            }, 10000);
+        }
+    }
+
+    function toggleModal(modalId, show) {
+        const modal = document.getElementById(modalId);
+        if (show) {
+            modal.classList.remove('hidden');
+        } else {
+            modal.classList.add('hidden');
+        }
+    }
+    
+    // Function to force refresh the calendar via the API
+    async function refreshCalendar() {
+        try {
+            showAlert('Refreshing calendar data...', 'info');
+            
+            // Call the force refresh endpoint
+            const response = await fetch('/api/calendar/force-refresh', {
+                method: 'POST'
+            });
+            
+            if (response.ok) {
+                // Reload the page to show updated calendar
+                window.location.href = '/calendar/new?refresh=force';
+            } else {
+                showAlert('Failed to refresh calendar. Please try again.', 'danger');
+            }
+        } catch (error) {
+            console.error('Calendar refresh error:', error);
+            showAlert('Error refreshing calendar data', 'danger');
+        }
+    }
+
+    async function scheduleMeeting() {
+    const request = document.getElementById('meetingRequest').value;
+    
+    if (!request.trim()) {
+        showAlert('Please enter a meeting request', 'warning');
+        return;
+    }
+    
+    // Show scheduling status
+    const scheduleBtn = document.querySelector('button[onclick="scheduleMeeting()"]');
+    const originalText = scheduleBtn.innerHTML;
+    scheduleBtn.disabled = true;
+    scheduleBtn.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>Scheduling...';
+    
+    try {
+        const formData = new FormData();
+        formData.append('meeting_request', request);
+        
+        console.log("Sending meeting request:", request);
+        
+        const response = await fetch('/calendar/schedule', {
+            method: 'POST',
+            body: formData
+        });
+        
+        console.log("Received response:", response.status);
+        
+        let data;
+        try {
+            data = await response.json();
+            console.log("Response data:", data);
+        } catch (parseError) {
+            console.error("Error parsing response:", parseError);
+            throw new Error("Invalid server response");
+        }
+        
+        if (response.ok) {
+            const meetingDetails = `<strong>Title:</strong> ${data.title || 'Untitled'}<br>`;
+            
+            showAlert(`Meeting scheduled successfully! <br>${meetingDetails}`, 'success');
+            
+            toggleModal('scheduleMeetingModal', false);
+            document.getElementById('scheduleMeetingForm').reset();
+            
+            // Show refreshing message
+            showAlert('Meeting created successfully! Refreshing calendar...', 'info');
+            
+            // Force a hard refresh to get latest data from server
+            const timestamp = new Date().getTime();
+            setTimeout(() => {
+                window.location.href = `/calendar/new?t=${timestamp}`;
+            }, 3000);
+        } else {
+            showAlert(data.detail || 'Failed to schedule meeting', 'danger');
+        }
+    } catch (error) {
+        console.error("Schedule meeting error:", error);
+        showAlert('Failed to schedule meeting. Please try again.', 'danger');
+    } finally {
+        // Restore button state
+        scheduleBtn.disabled = false;
+        scheduleBtn.innerHTML = originalText;
+    }
+}
+
+// Add this at the beginning of your script section
+document.addEventListener('DOMContentLoaded', function() {
+    // Check for refresh parameters in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const refresh = urlParams.get('refresh');
+    
+    if (refresh) {
+        console.log("Page loaded with refresh parameter:", refresh);
+        
+        // If we just scheduled a meeting but don't see it, show a helpful message
+        if (document.querySelectorAll('.meeting-item').length === 0) {
+            showAlert('Your meeting was scheduled successfully on Google Calendar, but it may take a few minutes to appear in this list. Please check back soon or try refreshing again.', 'info');
+        }
+    }
+});
+    
+    async function cancelMeeting(meetingId) {
+        if (!confirm("Are you sure you want to cancel this meeting? This will notify all attendees.")) {
+            return;
+        }
+        
+        try {
+            const originalButton = document.activeElement;
+            const originalText = originalButton.innerHTML;
+            
+            originalButton.disabled = true;
+            originalButton.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>Canceling...';
+
+            console.log(`Canceling meeting with ID: ${meetingId}`);
+            const response = await fetch(`/api/calendar/meetings/${meetingId}`, {
+                method: 'DELETE'
+            });
+            
+            originalButton.disabled = false;
+            originalButton.innerHTML = originalText;
+            
+            if (response.ok) {
+                showAlert("Meeting canceled successfully.", "success");
+                
+                // Close any open modals
+                toggleModal('meetingDetailsModal', false);
+                
+                // Reload the page to refresh the meetings list
+                console.log("Reloading page to show updated meetings list");
+                setTimeout(() => {
+                    // Force reload from the server, not the cache
+                    location.href = "/calendar/new?t=" + new Date().getTime();
+                }, 1000);
+            } else {
+                try {
+                    const data = await response.json();
+                    showAlert(data.detail || "Failed to cancel meeting", "danger");
+                    console.error("Server error:", data);
+                } catch (error) {
+                    console.error("Error parsing server response:", error);
+                    showAlert(`Failed to cancel meeting. Server returned status: ${response.status}`, "danger");
+                }
+            }
+        } catch (error) {
+            console.error("Cancel meeting error:", error);
+            showAlert("Failed to cancel meeting. Network error. Please try again.", "danger");
+        }
+    }
+
+    // Modal behavior for Tailwind
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' || e.key === 'Esc') {
+            document.getElementById('scheduleMeetingModal').classList.add('hidden');
+            document.getElementById('meetingDetailsModal').classList.add('hidden');
+        }
+    });
+</script>
+{% endblock %}

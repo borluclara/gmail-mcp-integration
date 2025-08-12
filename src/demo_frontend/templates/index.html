@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-4 md:px-6 py-8 md:py-12">
+    <div class="bg-gray-100 text-gray-900 text-center py-16 md:py-24 rounded-3xl shadow-2xl mb-12 transform transition-transform duration-300 hover:scale-[1.01]">
+        <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight mb-4 animate-fade-in-down">Welcome to <span class="text-blue-600">{{ app_name }}</span></h1>
+        <p class="text-lg md:text-xl font-light max-w-2xl mx-auto mb-8 text-gray-700 animate-fade-in-up">AI-powered Gmail and Calendar integration using Model Context Protocol (MCP)</p>
+        {% if not authenticated %}
+            <a href="/auth/login" class="inline-flex items-center px-8 py-4 border border-transparent text-lg font-bold rounded-full shadow-lg text-white bg-blue-600 hover:bg-blue-700 transition-all duration-300 transform hover:scale-105">
+                <i class="fab fa-google mr-3"></i>Get Started with Google
+            </a>
+        {% else %}
+            <a href="/dashboard" class="inline-flex items-center px-8 py-4 border border-transparent text-lg font-bold rounded-full shadow-lg text-white bg-blue-600 hover:bg-blue-700 transition-all duration-300 transform hover:scale-105">
+                <i class="fas fa-tachometer-alt mr-3"></i>Go to Dashboard
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
+        <div class="bg-white p-8 rounded-xl shadow-lg h-full border border-gray-200 transform transition-transform duration-300 hover:scale-105 hover:shadow-xl">
+            <div class="text-center">
+                <div class="p-5 inline-flex items-center justify-center rounded-full bg-blue-50 text-blue-600 mb-6">
+                    <i class="fas fa-calendar-plus text-4xl"></i>
+                </div>
+                <h5 class="text-2xl font-bold text-gray-800 mb-3">Smart Meeting Scheduling</h5>
+                <p class="text-gray-600 text-sm md:text-base">Schedule meetings using natural language. Just say "Schedule meeting with John Doe for tomorrow at 2pm" and it's done!</p>
+            </div>
+        </div>
+        
+        <div class="bg-white p-8 rounded-xl shadow-lg h-full border border-gray-200 transform transition-transform duration-300 hover:scale-105 hover:shadow-xl">
+            <div class="text-center">
+                <div class="p-5 inline-flex items-center justify-center rounded-full bg-green-50 text-green-600 mb-6">
+                    <i class="fas fa-list-ul text-4xl"></i>
+                </div>
+                <h5 class="text-2xl font-bold text-gray-800 mb-3">Email Summarization</h5>
+                <p class="text-gray-600 text-sm md:text-base">Get intelligent summaries of your unread emails, categorized by sender and urgency. Never miss important messages again.</p>
+            </div>
+        </div>
+        
+        <div class="bg-white p-8 rounded-xl shadow-lg h-full border border-gray-200 transform transition-transform duration-300 hover:scale-105 hover:shadow-xl">
+            <div class="text-center">
+                <div class="p-5 inline-flex items-center justify-center rounded-full bg-yellow-50 text-yellow-600 mb-6">
+                    <i class="fas fa-reply text-4xl"></i>
+                </div>
+                <h5 class="text-2xl font-bold text-gray-800 mb-3">AI Response Drafting</h5>
+                <p class="text-gray-600 text-sm md:text-base">Generate appropriate responses to emails with AI assistance. Choose from accept, decline, question, or custom response types.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-16 md:mt-24">
+        <h2 class="text-3xl md:text-4xl font-extrabold text-center text-gray-900 mb-12">How It Works</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-12">
+            <div class="col-span-1 text-center group">
+                <div class="relative inline-flex items-center justify-center w-24 h-24 rounded-full bg-gray-200 text-gray-600 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
+                    <i class="fas fa-user-check text-4xl"></i>
+                    <span class="absolute top-0 right-0 -mr-2 -mt-2 bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">1</span>
+                </div>
+                <h6 class="text-xl font-bold text-gray-800 mt-4 mb-1">Authenticate</h6>
+                <p class="text-gray-500 text-sm">Sign in with Google to access your data securely.</p>
+            </div>
+            
+            <div class="col-span-1 text-center group">
+                <div class="relative inline-flex items-center justify-center w-24 h-24 rounded-full bg-gray-200 text-gray-600 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
+                    <i class="fas fa-robot text-4xl"></i>
+                    <span class="absolute top-0 right-0 -mr-2 -mt-2 bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">2</span>
+                </div>
+                <h6 class="text-xl font-bold text-gray-800 mt-4 mb-1">MCP Integration</h6>
+                <p class="text-gray-500 text-sm">Our protocol connects securely to your Gmail and Calendar.</p>
+            </div>
+            
+            <div class="col-span-1 text-center group">
+                <div class="relative inline-flex items-center justify-center w-24 h-24 rounded-full bg-gray-200 text-gray-600 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
+                    <i class="fas fa-magic text-4xl"></i>
+                    <span class="absolute top-0 right-0 -mr-2 -mt-2 bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">3</span>
+                </div>
+                <h6 class="text-xl font-bold text-gray-800 mt-4 mb-1">AI Processing</h6>
+                <p class="text-gray-500 text-sm">Natural language processing extracts key information from your requests.</p>
+            </div>
+            
+            <div class="col-span-1 text-center group">
+                <div class="relative inline-flex items-center justify-center w-24 h-24 rounded-full bg-gray-200 text-gray-600 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
+                    <i class="fas fa-check-circle text-4xl"></i>
+                    <span class="absolute top-0 right-0 -mr-2 -mt-2 bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">4</span>
+                </div>
+                <h6 class="text-xl font-bold text-gray-800 mt-4 mb-1">Execute</h6>
+                <p class="text-gray-500 text-sm">Automated actions are performed in Gmail and Calendar for you.</p>
+            </div>
+        </div>
+    </div>
+
+    {% if authenticated %}
+    <div class="mt-16">
+        <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden max-w-xl mx-auto">
+            <div class="p-6 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+                <h5 class="text-2xl font-bold flex items-center text-gray-800">
+                    <i class="fas fa-user-circle mr-3 text-blue-600"></i>Welcome, {{ user_info.name }}!
+                </h5>
+                <img src="{{ user_info.picture }}" alt="User Profile" class="w-12 h-12 rounded-full border-2 border-blue-400 shadow">
+            </div>
+            <div class="p-6">
+                <div class="mb-4">
+                    <p class="text-gray-700 font-medium"><strong>Email:</strong> <span class="text-gray-900">{{ user_info.email }}</span></p>
+                    <p class="mt-2 text-gray-700 font-medium"><strong>Status:</strong> <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-1 rounded-full inline-block">Authenticated</span></p>
+                </div>
+                <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4 mt-6">
+                    <a href="/dashboard" class="flex-1 text-center inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-bold rounded-lg shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                    </a>
+                    <a href="/mcp-demo" class="flex-1 text-center inline-flex items-center justify-center px-6 py-3 border border-gray-300 text-base font-bold rounded-lg shadow-sm text-gray-700 bg-white hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-robot mr-2"></i>Try MCP Demo
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    @keyframes fadeInDown {
+        0% { opacity: 0; transform: translateY(-20px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInUp {
+        0% { opacity: 0; transform: translateY(20px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-down {
+        animation: fadeInDown 0.8s ease-out forwards;
+    }
+    .animate-fade-in-up {
+        animation: fadeInUp 0.8s ease-out forwards;
+    }
+</style>
+
+{% endblock %}
