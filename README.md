@@ -83,6 +83,16 @@ gmail-mcp-integration/
 
 ### 2. Environment Configuration
 
+Create your configuration files from the provided examples:
+
+```bash
+# Copy environment variables template
+cp .env.example .env
+
+# Copy credentials template  
+cp config/credentials.json.example config/credentials.json
+```
+
 Update the `.env` file with your credentials:
 
 ```env
@@ -105,6 +115,8 @@ LOG_LEVEL=INFO
 # Optional: Anthropic API for enhanced AI features
 ANTHROPIC_API_KEY=your_anthropic_api_key_here
 ```
+
+Update `config/credentials.json` with your Google OAuth credentials from the Google Cloud Console.
 
 ### 3. Installation
 
