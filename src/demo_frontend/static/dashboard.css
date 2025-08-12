@@ -1,0 +1,122 @@
+/* Dashboard Styling based on Landing Page Design */
+
+/* Extend landing page colors and styling to dashboard */
+body {
+  background-color: var(--light-bg, #F3F4F6);
+}
+
+/* Override default styling */
+.navbar-dark.bg-primary {
+  background-color: var(--primary-blue, #6a9ff5) !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.navbar-dark .navbar-brand, 
+.navbar-dark .nav-link {
+  color: var(--white, #FFFFFF) !important;
+}
+
+.navbar-dark .nav-link:hover {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Card styling similar to landing page */
+.card {
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  border: none;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.card-header {
+  background-color: rgba(59, 130, 246, 0.05);
+  border-bottom: 1px solid rgba(59, 130, 246, 0.1);
+  border-top-left-radius: 0.75rem !important;
+  border-top-right-radius: 0.75rem !important;
+  padding: 1rem 1.25rem;
+}
+
+/* Button styling like landing page */
+.btn-primary {
+  background-color: var(--primary-blue, #3B82F6);
+  border-color: var(--primary-blue, #3B82F6);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-blue-hover, #2563EB);
+  border-color: var(--primary-blue-hover, #2563EB);
+}
+
+.btn-outline-primary {
+  color: var(--primary-blue, #3B82F6);
+  border-color: var(--primary-blue, #3B82F6);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--primary-blue, #3B82F6);
+  border-color: var(--primary-blue, #3B82F6);
+  color: white;
+}
+
+/* Quick actions buttons with light blue theme */
+.quick-actions .btn {
+  border-radius: 8px;
+  padding: 12px 20px;
+}
+
+.btn-success {
+  background-color: #34a853;
+  border-color: #34a853;
+}
+
+.btn-success:hover {
+  background-color: #2d9249;
+  border-color: #2d9249;
+}
+
+/* Email and meeting item styling */
+.email-item, .meeting-item {
+  border-radius: 0.5rem;
+  transition: transform 0.2s;
+}
+
+.email-item {
+  border-left: 4px solid var(--primary-blue, #3B82F6);
+}
+
+.meeting-item {
+  border-left: 4px solid #34a853;
+}
+
+.email-item:hover, .meeting-item:hover {
+  transform: translateY(-2px);
+}
+
+/* Dashboard statistics styling */
+.card-body i.fas {
+  color: var(--primary-blue, #3B82F6);
+}
+
+/* Style for summary box */
+.summary-box {
+  background-color: var(--light-bg);
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+/* Header styling */
+h1, h2, h3, h4, h5, h6 {
+  color: #111827;
+}
+
+/* Footer styling */
+footer {
+  background-color: white !important;
+  border-top: 1px solid #E5E7EB;
+}
